@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}PaperQA RAG - Dashboard{% endblock %}
+
+{% block content %}
+<h1>PaperQA RAG</h1>
+
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-value">{{ meta.get('total_docs', 0) }}</div>
+    <div class="stat-label">Total Documents</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ meta.get('total_chunks', 0) }}</div>
+    <div class="stat-label">Total Chunks</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">
+      {% if meta.get('index_time') %}
+        {{ meta.index_time | string | truncate(20) }}
+      {% else %}
+        N/A
+      {% endif %}
+    </div>
+    <div class="stat-label">Last Index Time</div>
+  </div>
+</div>
+
+<h2>Indexed Documents</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Authors</th>
+      <th>Year</th>
+      <th>Chunks</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for doc in docs %}
+    <tr>
+      <td><a href="/doc/{{ doc.doc_id }}">{{ doc.title }}</a></td>
+      <td>{{ doc.authors | join(', ') }}</td>
+      <td>{{ doc.year or '' }}</td>
+      <td>{{ doc.chunk_count }}</td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="4">No documents indexed yet.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

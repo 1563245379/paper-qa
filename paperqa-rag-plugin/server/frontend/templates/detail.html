@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}PaperQA RAG - {{ doc.title }}{% endblock %}
+
+{% block content %}
+<a href="/" class="back-link">&larr; Back to Dashboard</a>
+
+<h1>{{ doc.title }}</h1>
+
+<div class="doc-info">
+  {% if doc.authors %}
+  <p><strong>Authors:</strong> {{ doc.authors | join(', ') }}</p>
+  {% endif %}
+  {% if doc.year %}
+  <p><strong>Year:</strong> {{ doc.year }}</p>
+  {% endif %}
+  <p><strong>Document ID:</strong> {{ doc.doc_id }}</p>
+</div>
+
+<h2>Chunks ({{ chunks | length }})</h2>
+<ul class="chunk-list">
+  {% for chunk in chunks %}
+  <li class="chunk-item">
+    <div class="chunk-header">
+      <span>ID: {{ chunk.chunk_id }}</span>
+      {% if chunk.metadata.page is not none %}
+      <span>Page: {{ chunk.metadata.page }}</span>
+      {% endif %}
+    </div>
+    <div class="chunk-text">{{ chunk.text }}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
