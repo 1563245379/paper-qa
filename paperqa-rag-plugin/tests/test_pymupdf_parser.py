@@ -7,6 +7,8 @@ import pytest
 
 from server.models import DocumentMetadata
 from server.parsers.base import ParserConfig
+
+pymupdf = pytest.importorskip("paperqa_pymupdf", reason="paperqa_pymupdf not installed")
 from server.parsers.pymupdf_parser import PyMuPDFParser
 
 # Path to test PDF files
