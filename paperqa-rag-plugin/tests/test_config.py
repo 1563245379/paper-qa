@@ -29,7 +29,7 @@ class TestEmbeddingConfig:
         assert config.model == "text-embedding-3-small"
         assert config.dimension == 1536
         assert config.api_key_env == "OPENAI_API_KEY"
-        assert config.api_base is None
+        assert config.api_base == "https://api.openai.com/v1"
 
     def test_custom_values(self):
         """Test custom values are set correctly."""
@@ -52,7 +52,7 @@ class TestNemotronConfig:
         """Test default values."""
         config = NemotronConfig()
         assert config.api_key_env == "NVIDIA_API_KEY"
-        assert config.model is None
+        assert config.model == "nvidia/nemotron-vlm"
         assert config.extra_params == {}
 
     def test_with_extra_params(self):
