@@ -32,7 +32,7 @@ class EmbeddingConfig(BaseModel):
     """Configuration for the embedding model."""
 
     model: str = "text-embedding-3-small"
-    api_base: Optional[str] = None
+    api_base: str = "https://api.openai.com/v1"
     api_key_env: str = "OPENAI_API_KEY"
     dimension: int = 1536
 
@@ -41,7 +41,7 @@ class NemotronConfig(BaseModel):
     """Configuration for the Nemotron VLM parser."""
 
     api_key_env: str = "NVIDIA_API_KEY"
-    model: Optional[str] = None
+    model: str = "nvidia/nemotron-vlm"
     extra_params: Dict[str, object] = Field(default_factory=dict)
 
 
@@ -89,7 +89,7 @@ class PluginConfig(BaseSettings):
     For example, PQA_RAG_PAPER_FOLDER sets paper_folder.
     """
 
-    paper_folder: Path = Field(default=Path("papers"))
+    paper_folder: Path = Field(default=Path("./papers"))
     parser: ParserConfig = Field(default_factory=ParserConfig)
     embedding: EmbeddingConfig = Field(default_factory=EmbeddingConfig)
     index: IndexConfig = Field(default_factory=IndexConfig)
