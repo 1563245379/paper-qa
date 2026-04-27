@@ -1,0 +1,44 @@
+# Default configuration for PaperQA RAG Plugin.
+# Copy to config.yaml and edit as needed.
+
+# Folder containing papers to index (PDF, TXT, DOCX)
+paper_folder: "./papers"
+
+# Parser selection and settings
+parser:
+  engine: "pymupdf"        # "pymupdf" | "pypdf" | "nemotron"
+
+  nemotron:
+    api_key_env: "NVIDIA_API_KEY"
+    model: "nvidia/nemotron-vlm"
+    extra_params: {}
+
+  pdf:
+    page_size_limit: 3000   # Max characters per page before splitting
+
+# Embedding model for vectorisation
+embedding:
+  model: "text-embedding-3-small"
+  api_base: "https://api.openai.com/v1"
+  api_key_env: "OPENAI_API_KEY"
+  dimension: 1536
+
+# Chunking and index storage
+index:
+  chunk_size: 3000          # Characters per chunk
+  chunk_overlap: 500        # Overlap between consecutive chunks
+  storage_path: "./paperqa_index"
+
+# Retrieval strategy
+retrieval:
+  default_top_k: 10         # Chunks returned per query
+  mmr_lambda: 0.5           # 0 = pure diversity, 1 = pure relevance
+
+# Citation format in synthesised answers
+citation_style: "numbered"  # "numbered" | "author_year"
+
+# Browser UI
+frontend:
+  enabled: true
+  host: "localhost"
+  port: 8765

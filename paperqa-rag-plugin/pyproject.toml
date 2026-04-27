@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paperqa-rag-plugin"
+version = "0.1.0"
+description = "Claude Code plugin for literature RAG — indexing, vector search, and subagent-driven evidence synthesis"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "PaperQA RAG Contributors"}
+]
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: Apache Software License",
+]
+dependencies = [
+    "pydantic>=2.0",
+    "pydantic-settings",
+    "faiss-cpu",
+    "openai",
+    "pyyaml",
+    "numpy",
+    "mcp[server]>=1.0",
+    "fastapi",
+    "jinja2",
+    "uvicorn",
+    "httpx",
+    "anyio",
+]
+
+[project.optional-dependencies]
+pymupdf = ["paper-qa-pymupdf"]
+pypdf = ["paper-qa-pypdf"]
+nemotron = ["paper-qa-nemotron"]
+all = ["paper-qa-pymupdf", "paper-qa-pypdf", "paper-qa-nemotron"]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[project.scripts]
+paperqa-rag-server = "server.server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["server*"]
+
+[tool.setuptools.package-data]
+server = ["frontend/templates/*.html", "frontend/static/*.css"]
+
+[tool.ruff]
+line-length = 97
