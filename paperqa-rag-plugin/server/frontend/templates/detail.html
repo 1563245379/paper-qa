@@ -5,22 +5,74 @@
 {% block content %}
 <a href="/" class="back-link">&larr; Back to Dashboard</a>
 
-<h1>{{ doc.title }}</h1>
+<h1 id="doc-title">{{ doc.title }}</h1>
 
-<div class="doc-info">
-  {% if doc.authors %}
-  <p><strong>Authors:</strong> {{ doc.authors | join(', ') }}</p>
-  {% endif %}
-  {% if doc.year %}
-  <p><strong>Year:</strong> {{ doc.year }}</p>
-  {% endif %}
+<!-- Metadata section -->
+<div class="doc-info" id="doc-info-display">
+  <p id="authors-row"{% if not doc.authors %} style="display:none"{% endif %}>
+    <strong>Authors:</strong> <span id="display-authors">{{ doc.authors | join(', ') if doc.authors else '' }}</span>
+  </p>
+  <p id="year-row"{% if not doc.year %} style="display:none"{% endif %}>
+    <strong>Year:</strong> <span id="display-year">{{ doc.year or '' }}</span>
+  </p>
   <p><strong>Document ID:</strong> {{ doc.doc_id }}</p>
 </div>
 
+<!-- BibTeX citation block -->
 {% if bibtex %}
-<h2>BibTeX Citation</h2>
-<pre class="bibtex-block">{{ bibtex }}</pre>
+<div id="bibtex-section">
+  <h2>Citation</h2>
+  <pre class="bibtex-block" id="bibtex-display">{{ bibtex }}</pre>
+</div>
 {% endif %}
+
+<!-- Edit controls -->
+<div class="actions" style="margin-bottom: 24px;">
+  <button id="edit-btn" onclick="startEdit()">Edit Metadata</button>
+  <span id="save-status" style="margin-left: 12px;"></span>
+</div>
+
+<!-- Edit form (hidden by default) -->
+<div id="edit-form" style="display:none; background:#fffbe6; border:1px solid #e6d9a8; border-radius:6px; padding:20px; margin-bottom:24px;">
+  <h2 style="margin-bottom:16px;">Edit Metadata</h2>
+
+  <div class="form-group">
+    <label for="edit-title"><strong>Title:</strong></label><br>
+    <input type="text" id="edit-title" style="width:100%; padding:8px; font-size:1rem; border:1px solid #ccc; border-radius:4px;" placeholder="Paper title">
+  </div>
+
+  <div class="form-group" style="margin-top:12px;">
+    <label for="edit-authors"><strong>Authors:</strong> <small>(comma-separated)</small></label><br>
+    <input type="text" id="edit-authors" style="width:100%; padding:8px; font-size:1rem; border:1px solid #ccc; border-radius:4px;" placeholder="Smith, John and Doe, Jane">
+  </div>
+
+  <div class="form-group" style="margin-top:12px;">
+    <label for="edit-year"><strong>Year:</strong></label><br>
+    <input type="number" id="edit-year" style="width:120px; padding:8px; font-size:1rem; border:1px solid #ccc; border-radius:4px;" placeholder="2024">
+  </div>
+
+  <hr style="margin:20px 0; border:none; border-top:1px solid #e6d9a8;">
+
+  <div class="form-group">
+    <label for="edit-bibtex"><strong>Or: Import from BibTeX</strong> <small>(paste a BibTeX entry to auto-fill the fields above)</small></label><br>
+    <textarea id="edit-bibtex" rows="6" style="width:100%; font-family:monospace; font-size:0.85rem; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:4px;" placeholder="@article{key,
+  title = {Paper Title},
+  author = {Smith, John and Doe, Jane},
+  year = {2024},
+  ...
+}"></textarea>
+    <button type="button" onclick="parseBibtex()" style="margin-top:8px; background:#7d5a00; font-size:0.85rem;">Parse & Fill Fields</button>
+  </div>
+
+  <div style="margin-top:20px; display:flex; gap:12px; align-items:center;">
+    <button id="save-btn" onclick="saveMetadata()" style="background:#27ae60;">Save & Reindex</button>
+    <label style="display:flex; align-items:center; gap:4px; font-size:0.9rem; cursor:pointer;">
+      <input type="checkbox" id="skip-reindex" onchange="toggleReindex()">
+      Skip reindex (faster)
+    </label>
+    <button type="button" onclick="cancelEdit()" style="background:#95a5a6;">Cancel</button>
+  </div>
+</div>
 
 <h2>Chunks ({{ chunks | length }})</h2>
 <ul class="chunk-list">
@@ -43,6 +95,121 @@
 </div>
 
 <script>
+// Load current metadata into form on page load
+(async function() {
+  try {
+    const resp = await fetch('/api/doc/{{ doc.doc_id }}/metadata');
+    if (resp.ok) {
+      const data = await resp.json();
+      document.getElementById('edit-title').value = data.title || '';
+      document.getElementById('edit-authors').value = data.authors || '';
+      document.getElementById('edit-year').value = data.year || '';
+      document.getElementById('edit-bibtex').value = data.bibtex || '';
+    }
+  } catch(e) {
+    console.error('Failed to load metadata', e);
+  }
+})();
+
+function startEdit() {
+  document.getElementById('edit-form').style.display = 'block';
+  document.getElementById('edit-btn').style.display = 'none';
+}
+
+function cancelEdit() {
+  document.getElementById('edit-form').style.display = 'none';
+  document.getElementById('edit-btn').style.display = 'inline-block';
+  document.getElementById('save-status').textContent = '';
+}
+
+function toggleReindex() {
+  const label = document.querySelector('label[for="skip-reindex"]');
+}
+
+async function parseBibtex() {
+  const bibtex = document.getElementById('edit-bibtex').value;
+  if (!bibtex.trim()) {
+    alert('Please paste a BibTeX entry first.');
+    return;
+  }
+  // Client-side regex extraction for quick fill
+  const titleMatch = bibtex.match(/title\s*=\s*(?:\{([^}]*)\}|"([^"]*)")/i);
+  const authorMatch = bibtex.match(/author\s*=\s*(?:\{([^}]*)\}|"([^"]*)")/i);
+  const yearMatch = bibtex.match(/year\s*=\s*(?:\{([^}]*)\}|"([^"]*)")/i);
+
+  if (titleMatch) {
+    document.getElementById('edit-title').value = titleMatch[1] || titleMatch[2] || '';
+  }
+  if (authorMatch) {
+    const raw = authorMatch[1] || authorMatch[2] || '';
+    // Convert "Smith, John and Doe, Jane" -> "Smith, John, Doe, Jane"
+    const authors = raw.split(/\s+and\s+/i).map(a => a.trim()).filter(Boolean);
+    document.getElementById('edit-authors').value = authors.join(', ');
+  }
+  if (yearMatch) {
+    document.getElementById('edit-year').value = (yearMatch[1] || yearMatch[2] || '').replace(/\D/g, '');
+  }
+}
+
+async function saveMetadata() {
+  const btn = document.getElementById('save-btn');
+  const status = document.getElementById('save-status');
+  const skipReindex = document.getElementById('skip-reindex').checked;
+
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  status.textContent = '';
+
+  const body = new FormData();
+  body.append('title', document.getElementById('edit-title').value);
+  body.append('authors', document.getElementById('edit-authors').value);
+  body.append('year', document.getElementById('edit-year').value);
+  body.append('bibtex', document.getElementById('edit-bibtex').value);
+  body.append('reindex_flag', skipReindex ? 'false' : 'true');
+
+  try {
+    const resp = await fetch('/api/doc/{{ doc.doc_id }}/metadata', {
+      method: 'POST',
+      body,
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      status.innerHTML = '<span style="color:green">Saved!</span>';
+      // Update display
+      document.getElementById('doc-title').textContent = data.title || '{{ doc.doc_id }}';
+      const authorsRow = document.getElementById('authors-row');
+      const yearRow = document.getElementById('year-row');
+      if (data.authors && data.authors.length) {
+        document.getElementById('display-authors').textContent = data.authors.join(', ');
+        authorsRow.style.display = '';
+      }
+      if (data.year) {
+        document.getElementById('display-year').textContent = data.year;
+        yearRow.style.display = '';
+      }
+      document.getElementById('bibtex-display').textContent = data.bibtex;
+      // Show BibTeX section if it was empty
+      if (!document.getElementById('bibtex-section')) {
+        const bibSection = document.createElement('div');
+        bibSection.id = 'bibtex-section';
+        bibSection.innerHTML = '<h2>Citation</h2><pre class="bibtex-block" id="bibtex-display"></pre>';
+        document.getElementById('doc-info-display').insertAdjacentElement('afterend', bibSection);
+      }
+      document.getElementById('bibtex-display').textContent = data.bibtex;
+      setTimeout(() => {
+        cancelEdit();
+      }, 1000);
+    } else {
+      status.innerHTML = '<span style="color:red">Error: ' + (data.error || 'unknown') + '</span>';
+    }
+  } catch (e) {
+    status.innerHTML = '<span style="color:red">Error: ' + e.message + '</span>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save & Reindex';
+  }
+}
+
 async function deleteDoc() {
   if (!confirm('Delete this document and its source file?')) return;
   const btn = document.getElementById('delete-btn');
