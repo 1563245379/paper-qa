@@ -22,6 +22,7 @@ import anyio
 import faiss
 import numpy as np
 
+from server.bibtex import load_bibtex_sidecar
 from server.config import EmbeddingConfig, PluginConfig
 from server.models import ChunkMetadata, DocumentMetadata, IndexStats, ScoredChunk
 from server.parsers import ParserDispatcher
@@ -375,6 +376,18 @@ class Indexer:
                 doc_id=doc_id,
                 filename=path.name,
             )
+
+        # Merge BibTeX sidecar metadata if available
+        bib = load_bibtex_sidecar(path)
+        if bib:
+            if bib.get("title") and not doc_meta.title:
+                doc_meta.title = bib["title"]
+            if bib.get("authors") and not doc_meta.authors:
+                doc_meta.authors = bib["authors"]
+            if bib.get("year") and doc_meta.year is None:
+                doc_meta.year = bib["year"]
+            if bib.get("bibtex"):
+                doc_meta.bibtex = bib["bibtex"]
 
         chunk_meta = ChunkMetadata(
             doc_id=doc_id,

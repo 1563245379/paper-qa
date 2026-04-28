@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}PaperQA RAG - Import{% endblock %}
+
+{% block content %}
+<h1>Import Papers</h1>
+
+<p>Upload PDF files and optionally attach a BibTeX citation. After uploading, run <strong>Re-vectorize</strong> from the dashboard to index new documents.</p>
+
+<form id="upload-form" enctype="multipart/form-data">
+  <div class="form-group">
+    <label for="files"><strong>PDF / TXT files:</strong></label><br>
+    <input type="file" id="files" name="files" multiple accept=".pdf,.txt,.md" required style="margin-top:4px;">
+  </div>
+
+  <div class="form-group" style="margin-top:16px;">
+    <label for="bibtex"><strong>BibTeX citation (optional):</strong></label><br>
+    <textarea id="bibtex" name="bibtex" rows="8" placeholder="@article{key,
+  title = {Paper Title},
+  author = {Author, First and Author, Second},
+  year = {2024},
+  ...
+}" style="width:100%; margin-top:4px; font-family:monospace; font-size:0.9em;"></textarea>
+  </div>
+
+  <button type="submit" id="upload-btn" style="margin-top:12px;">Upload</button>
+  <span id="upload-status" style="margin-left:12px;"></span>
+</form>
+
+<hr style="margin: 24px 0;">
+
+<h2>Or: Quick Re-vectorize</h2>
+<p>If you manually added files to the <code>papers/</code> folder, trigger reindexing here:</p>
+<button id="reindex-btn" onclick="reindex()">Re-vectorize Now</button>
+<span id="reindex-status" style="margin-left:12px;"></span>
+
+<script>
+document.getElementById('upload-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('upload-btn');
+  const status = document.getElementById('upload-status');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+  status.textContent = '';
+
+  const formData = new FormData(this);
+  try {
+    const resp = await fetch('/api/upload', {method: 'POST', body: formData});
+    const data = await resp.json();
+    if (resp.ok) {
+      status.innerHTML = '<span style="color:green">Uploaded ' + data.count + ' file(s): ' + data.saved.join(', ') + '</span>';
+      document.getElementById('files').value = '';
+      document.getElementById('bibtex').value = '';
+    } else {
+      status.innerHTML = '<span style="color:red">Error: ' + (data.error || 'unknown') + '</span>';
+    }
+  } catch (e) {
+    status.innerHTML = '<span style="color:red">Error: ' + e.message + '</span>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Upload';
+  }
+});
+
+async function reindex() {
+  const btn = document.getElementById('reindex-btn');
+  const status = document.getElementById('reindex-status');
+  btn.disabled = true;
+  btn.textContent = 'Re-vectorizing...';
+  status.textContent = '';
+
+  try {
+    const resp = await fetch('/api/reindex', {method: 'POST'});
+    const data = await resp.json();
+    if (resp.ok) {
+      status.innerHTML = '<span style="color:green">Done: ' + data.total_docs + ' docs, ' +
+        data.total_chunks + ' chunks in ' + data.index_time + 's</span>';
+    } else {
+      status.innerHTML = '<span style="color:red">Error: ' + (data.detail || 'unknown') + '</span>';
+    }
+  } catch (e) {
+    status.innerHTML = '<span style="color:red">Error: ' + e.message + '</span>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Re-vectorize Now';
+  }
+}
+</script>
+{% endblock %}

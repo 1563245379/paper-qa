@@ -7,15 +7,15 @@
 
 <div class="stats">
   <div class="stat-card">
-    <div class="stat-value">{{ meta.get('total_docs', 0) }}</div>
+    <div class="stat-value" id="stat-docs">{{ meta.get('total_docs', 0) }}</div>
     <div class="stat-label">Total Documents</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value">{{ meta.get('total_chunks', 0) }}</div>
+    <div class="stat-value" id="stat-chunks">{{ meta.get('total_chunks', 0) }}</div>
     <div class="stat-label">Total Chunks</div>
   </div>
   <div class="stat-card">
-    <div class="stat-value">
+    <div class="stat-value" id="stat-time">
       {% if meta.get('index_time') %}
         {{ meta.index_time | string | truncate(20) }}
       {% else %}
@@ -25,6 +25,13 @@
     <div class="stat-label">Last Index Time</div>
   </div>
 </div>
+
+<div class="actions">
+  <button id="reindex-btn" onclick="reindex()">Re-vectorize Index</button>
+  <a href="/import" class="btn">Import Papers</a>
+</div>
+
+<div id="reindex-status"></div>
 
 <h2>Indexed Documents</h2>
 <table>
@@ -51,4 +58,32 @@
     {% endfor %}
   </tbody>
 </table>
+
+<script>
+async function reindex() {
+  const btn = document.getElementById('reindex-btn');
+  const status = document.getElementById('reindex-status');
+  btn.disabled = true;
+  btn.textContent = 'Re-vectorizing...';
+  status.textContent = '';
+
+  try {
+    const resp = await fetch('/api/reindex', {method: 'POST'});
+    const data = await resp.json();
+    if (resp.ok) {
+      status.innerHTML = '<span style="color:green">Done: ' + data.total_docs + ' docs, ' +
+        data.total_chunks + ' chunks in ' + data.index_time + 's</span>';
+      document.getElementById('stat-docs').textContent = data.total_docs;
+      document.getElementById('stat-chunks').textContent = data.total_chunks;
+    } else {
+      status.innerHTML = '<span style="color:red">Error: ' + (data.detail || 'unknown') + '</span>';
+    }
+  } catch (e) {
+    status.innerHTML = '<span style="color:red">Error: ' + e.message + '</span>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Re-vectorize Index';
+  }
+}
+</script>
 {% endblock %}

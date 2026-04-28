@@ -17,6 +17,11 @@
   <p><strong>Document ID:</strong> {{ doc.doc_id }}</p>
 </div>
 
+{% if bibtex %}
+<h2>BibTeX Citation</h2>
+<pre class="bibtex-block">{{ bibtex }}</pre>
+{% endif %}
+
 <h2>Chunks ({{ chunks | length }})</h2>
 <ul class="chunk-list">
   {% for chunk in chunks %}
@@ -31,4 +36,31 @@
   </li>
   {% endfor %}
 </ul>
+
+<div class="actions" style="margin-top: 2rem;">
+  <button id="delete-btn" onclick="deleteDoc()" style="background:#c0392b; color:white; border:none; padding:8px 16px; cursor:pointer; border-radius:4px;">Delete Document</button>
+  <span id="delete-status"></span>
+</div>
+
+<script>
+async function deleteDoc() {
+  if (!confirm('Delete this document and its source file?')) return;
+  const btn = document.getElementById('delete-btn');
+  const status = document.getElementById('delete-status');
+  btn.disabled = true;
+  try {
+    const resp = await fetch('/api/doc/{{ doc.doc_id }}/delete', {method: 'POST'});
+    const data = await resp.json();
+    if (resp.ok) {
+      window.location.href = '/';
+    } else {
+      status.innerHTML = '<span style="color:red">Error: ' + (data.error || 'unknown') + '</span>';
+      btn.disabled = false;
+    }
+  } catch (e) {
+    status.innerHTML = '<span style="color:red">Error: ' + e.message + '</span>';
+    btn.disabled = false;
+  }
+}
+</script>
 {% endblock %}
