@@ -6,11 +6,38 @@
 <h1>Search</h1>
 
 <form action="/search" method="get">
-  <input type="text" name="q" value="{{ query }}" placeholder="Enter search query...">
-  <button type="submit">Search</button>
+  <input type="text" name="q" value="{{ query }}" placeholder="Enter search query..." style="width:60%; padding:8px;">
+  <button type="submit" style="padding:8px 16px;">Search</button>
 </form>
 
 {% if query %}
 <h2>Results for: "{{ query }}"</h2>
+
+{% if results %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Score</th>
+      <th>Source</th>
+      <th>Page</th>
+      <th>Text</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for chunk in results %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ "%.3f"|format(chunk.score) }}</td>
+      <td>{{ chunk.metadata.title or chunk.metadata.filename }}</td>
+      <td>{{ chunk.metadata.page or "?" }}</td>
+      <td style="max-width:600px; white-space:pre-wrap; font-size:0.85em;">{{ chunk.text[:500] }}{% if chunk.text|length > 500 %}...{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No results found.</p>
+{% endif %}
 {% endif %}
 {% endblock %}

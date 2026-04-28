@@ -15,6 +15,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from server.config import load_config
+from server.indexer import EmbeddingClient
+from server.retriever import Retriever
 from server.storage import StorageLayer
 
 app = FastAPI(title="PaperQA RAG")
@@ -80,11 +82,20 @@ async def doc_detail(request: Request, doc_id: str) -> HTMLResponse:
 
 @app.get("/search", response_class=HTMLResponse)
 async def search_page(request: Request, q: str = "") -> HTMLResponse:
-    """Render the search page with an optional query parameter."""
+    """Render the search page with query results."""
+    results = []
+    if q:
+        config = load_config()
+        storage = StorageLayer(config.index.storage_path)
+        embedding_client = EmbeddingClient(config.embedding)
+        retriever = Retriever(storage, embedding_client, config.retrieval)
+        result = await retriever.search(q, top_k=10, mmr_lambda=config.retrieval.mmr_lambda)
+        results = result.chunks
+
     return templates.TemplateResponse(
         request,
         "search.html",
-        {"query": q},
+        {"query": q, "results": results},
     )
 
 
