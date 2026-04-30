@@ -6,11 +6,11 @@ paper_folder: "./papers"
 
 # Parser selection and settings
 parser:
-  engine: "pymupdf"        # "pymupdf" | "pypdf" | "nemotron"
+  engine: "nemotron"        # "pymupdf" | "pypdf" | "nemotron"
 
   nemotron:
     api_key_env: "NVIDIA_API_KEY"
-    model: "nvidia/nemotron-vlm"
+    model: "nvidia/nemotron-parse"
     extra_params: {}
 
   pdf:

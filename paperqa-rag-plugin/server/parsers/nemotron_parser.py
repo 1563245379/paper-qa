@@ -63,7 +63,11 @@ class NemotronParser(BaseParser):
         result = await _parse_nemotron(
             path,
             page_size_limit=config.page_size_limit,
-            api_params={"api_key": api_key, **config.extra_params},
+            api_params={
+                "api_key": api_key,
+                "model_name": config.extra_params.get("model_name", "nvidia/nemotron-parse"),
+                **{k: v for k, v in config.extra_params.items() if k != "model_name"},
+            },
         )
 
         # Extract pages from the content dict

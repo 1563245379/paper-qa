@@ -41,7 +41,7 @@ class NemotronConfig(BaseModel):
     """Configuration for the Nemotron VLM parser."""
 
     api_key_env: str = "NVIDIA_API_KEY"
-    model: str = "nvidia/nemotron-vlm"
+    model: str = "nvidia/nemotron-parse"
     extra_params: Dict[str, object] = Field(default_factory=dict)
 
 
